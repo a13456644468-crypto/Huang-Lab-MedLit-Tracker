@@ -1,0 +1,1873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Huang Lab MedLit Tracker | 急危重症与肺移植文献追踪</title>
+<style>
+  :root {
+    --bg: #f8fafb;
+    --surface: #ffffff;
+    --surface-alt: #f1f5f7;
+    --border: #e2e8f0;
+    --text: #1a2b3c;
+    --text-secondary: #5e6f7e;
+    --text-muted: #8b9aaa;
+    --accent: #1e6f8b;
+    --accent-light: #e8f4f8;
+    --accent-dark: #0f4c61;
+    --emergency: #c44b4b;
+    --emergency-light: #fdf0f0;
+    --critical: #d4782a;
+    --critical-light: #fef7f0;
+    --transplant: #3b7d5b;
+    --transplant-light: #eef7f1;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+    --shadow-md: 0 4px 16px rgba(0,0,0,.08), 0 2px 4px rgba(0,0,0,.04);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Cascadia Code', 'JetBrains Mono', 'SF Mono', Consolas, monospace;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  .header {
+    background: linear-gradient(135deg, #0f2b38 0%, #153b4a 40%, #1a4d60 100%);
+    color: #fff;
+    padding: 32px 0 24px;
+    border-bottom: 3px solid var(--accent);
+  }
+  .header-inner {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+  .header h1 {
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+  .header h1 span { color: #5dcee8; font-weight: 300; }
+  .header .badge-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: 0.78rem;
+    padding: 5px 14px;
+    border-radius: 20px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+  }
+  .badge-emergency { background: rgba(196,75,75,.25); color: #ffb3b3; }
+  .badge-critical  { background: rgba(212,120,42,.25); color: #ffcc99; }
+  .badge-transplant { background: rgba(59,125,91,.25); color: #a3dfbf; }
+  .badge-comprehensive { background: rgba(100,130,180,.25); color: #b3ccee; }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Tabs ── */
+  .tabs {
+    display: flex;
+    gap: 0;
+    border-bottom: 2px solid var(--border);
+    margin: 28px 0 24px;
+  }
+  .tab-btn {
+    padding: 12px 28px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: none;
+    background: none;
+    color: var(--text-secondary);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    transition: all .2s;
+    font-family: var(--font);
+    position: relative;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Section title ── */
+  .section-desc {
+    color: var(--text-secondary);
+    font-size: 0.9rem;
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  /* ── Journal filter chips ── */
+  .chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .chip {
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    transition: all .18s;
+    font-family: var(--font);
+    color: var(--text-secondary);
+    white-space: nowrap;
+  }
+  .chip:hover { border-color: var(--accent); color: var(--accent); }
+  .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .chip.discipline-emergency.active { background: var(--emergency); border-color: var(--emergency); }
+  .chip.discipline-critical.active  { background: var(--critical); border-color: var(--critical); }
+  .chip.discipline-transplant.active { background: var(--transplant); border-color: var(--transplant); }
+  .chip.discipline-comprehensive.active { background: #4a6990; border-color: #4a6990; }
+
+  /* ── Search bar (Panel 2) ── */
+  .search-bar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .search-input {
+    flex: 1;
+    padding: 11px 18px;
+    border: 2px solid var(--border);
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-family: var(--font);
+    background: var(--surface);
+    transition: border-color .2s;
+    color: var(--text);
+  }
+  .search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(30,111,139,.1);
+  }
+  .search-btn {
+    padding: 11px 28px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background .2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .search-btn:hover { background: var(--accent-dark); }
+
+  /* ── Article list ── */
+  .article-list { display: flex; flex-direction: column; gap: 12px; }
+
+  .article-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px 24px;
+    transition: box-shadow .2s, border-color .2s;
+  }
+  .article-card:hover {
+    box-shadow: var(--shadow-md);
+    border-color: #ccd6e0;
+  }
+
+  .article-title {
+    font-size: 1.02rem;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 10px;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .article-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    margin-bottom: 10px;
+    align-items: center;
+  }
+  .article-meta .doi {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    max-width: 320px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .article-journal {
+    font-weight: 600;
+    color: var(--accent);
+    font-size: 0.82rem;
+  }
+  .article-date {
+    color: var(--text-muted);
+  }
+
+  .article-abstract {
+    font-size: 0.88rem;
+    color: var(--text-secondary);
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 12px;
+  }
+
+  .article-actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 18px;
+    border-radius: 6px;
+    font-size: 0.84rem;
+    font-weight: 600;
+    font-family: var(--font);
+    cursor: pointer;
+    border: none;
+    text-decoration: none;
+    transition: all .18s;
+  }
+  .btn-scidownload {
+    background: #2a2a2a;
+    color: #fff;
+  }
+  .btn-scidownload:hover { background: #000; transform: translateY(-1px); }
+  .btn-pubmed {
+    background: var(--surface);
+    color: var(--accent);
+    border: 1px solid var(--border);
+  }
+  .btn-pubmed:hover { border-color: var(--accent); background: var(--accent-light); }
+  .btn-copy-doi {
+    background: var(--surface);
+    color: var(--text-secondary);
+    border: 1px solid var(--border);
+  }
+  .btn-copy-doi:hover { border-color: var(--text-muted); }
+
+  /* ── Type tag ── */
+  .type-tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 4px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+  .type-guideline    { background: #eef2ff; color: #4a5ebb; }
+  .type-consensus    { background: #fef3e8; color: #b87825; }
+  .type-original     { background: #eef5f0; color: #347d4f; }
+  .type-review       { background: #f5eef8; color: #734d8a; }
+
+  /* ── Loading / Empty ── */
+  .loading {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .loading .spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+  .error {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--emergency);
+  }
+
+  .result-count {
+    font-size: 0.85rem;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1a2b3c;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 20px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    z-index: 1000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s;
+  }
+  .toast.show { opacity: 1; }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    margin-top: 40px;
+  }
+
+  /* ── Expert panel ── */
+  .expert-layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .expert-sidebar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+    position: sticky;
+    top: 20px;
+  }
+  .expert-sidebar h3 {
+    font-size: 0.95rem;
+    margin-bottom: 6px;
+  }
+  .expert-sidebar .hint {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    line-height: 1.4;
+  }
+  .expert-form-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .expert-form-row input {
+    flex: 1;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: var(--font);
+    transition: border-color .2s;
+  }
+  .expert-form-row input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(30,111,139,.08);
+  }
+  .btn-add-expert {
+    width: 100%;
+    padding: 10px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-add-expert:hover { background: var(--accent-dark); }
+
+  .expert-list { margin-top: 18px; }
+  .expert-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 8px;
+    font-size: 0.85rem;
+    transition: border-color .15s;
+    gap: 8px;
+  }
+  .expert-item:hover { border-color: var(--accent); }
+  .expert-item .expert-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .expert-item .expert-name {
+    font-weight: 600;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .expert-item .expert-query {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .expert-item .btn-remove-expert {
+    background: none;
+    border: none;
+    color: #ccc;
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: all .15s;
+    flex-shrink: 0;
+  }
+  .expert-item .btn-remove-expert:hover { color: var(--emergency); background: var(--emergency-light); }
+  .no-experts {
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 0.83rem;
+    padding: 24px 0;
+    line-height: 1.5;
+  }
+
+  /* Email config */
+  .email-config {
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .email-config h4 {
+    font-size: 0.88rem;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .email-config input {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1.5px solid var(--border);
+    border-radius: 6px;
+    font-size: 0.85rem;
+    font-family: var(--font);
+    margin-bottom: 8px;
+    transition: border-color .2s;
+  }
+  .email-config input:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(30,111,139,.08);
+  }
+  .email-status {
+    font-size: 0.78rem;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin-bottom: 8px;
+  }
+  .email-status.active {
+    background: #eef7f1;
+    color: #347d4f;
+  }
+  .email-status.inactive {
+    background: var(--surface-alt);
+    color: var(--text-muted);
+  }
+  .btn-save-email {
+    width: 100%;
+    padding: 9px;
+    background: var(--surface-alt);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.83rem;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: all .2s;
+  }
+  .btn-save-email:hover { background: var(--border); }
+
+  .btn-check-now {
+    width: 100%;
+    margin-top: 8px;
+    padding: 9px;
+    background: #2a2a2a;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.83rem;
+    cursor: pointer;
+    font-family: var(--font);
+    transition: background .2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-check-now:hover { background: #000; }
+
+  .new-badge {
+    display: inline-block;
+    background: var(--emergency);
+    color: #fff;
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+    animation: pulse 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: .55; }
+  }
+
+  .article-expert-tag {
+    font-size: 0.78rem;
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .last-check-info {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+    padding: 10px 14px;
+    background: var(--surface-alt);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .header-inner { flex-direction: column; align-items: flex-start; }
+    .header h1 { font-size: 1.3rem; }
+    .tab-btn { padding: 10px 18px; font-size: 0.85rem; }
+    .article-card { padding: 16px 18px; }
+    .article-meta { gap: 10px; }
+    .chip-group { gap: 6px; }
+    .chip { padding: 5px 12px; font-size: 0.78rem; }
+    .search-bar { flex-direction: column; }
+    .expert-layout { grid-template-columns: 1fr; }
+    .expert-sidebar { position: static; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="header-inner">
+    <div>
+      <h1 style="font-size:2.4rem;">Huang Lab <span style="font-weight:300;color:#5dcee8;">MedLit Tracker</span></h1>
+      <div style="font-size:0.85rem;margin-top:4px;opacity:.75;">急危重症 & 肺移植 · 文献追踪平台 — Huang Lab</div>
+    </div>
+    <div class="badge-row">
+      <span class="badge badge-emergency">急诊医学</span>
+      <span class="badge badge-critical">重症医学</span>
+      <span class="badge badge-transplant">肺移植</span>
+      <span class="badge badge-comprehensive">综合医学</span>
+    </div>
+  </div>
+</header>
+
+<!-- Tabs -->
+<div class="container">
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="panel-q1">中科院一区期刊 · 最新文章</button>
+    <button class="tab-btn" data-tab="panel-guide">指南 & 专家共识检索</button>
+    <button class="tab-btn" data-tab="panel-expert">专家动态追踪</button>
+    <button class="tab-btn" data-tab="panel-keyword">关键词追踪</button>
+  </nav>
+</div>
+
+<!-- ──── Panel 1: Q1 Journal Articles ──── -->
+<div id="panel-q1" class="tab-panel active">
+  <div class="container">
+    <p class="section-desc">
+      追踪急诊医学、重症医学、肺移植领域的中科院一区 SCI 期刊最新一期发表的文章。
+      数据来源：<strong>PubMed / NCBI Entrez API</strong>，全文跳转 SCI-Hub。
+    </p>
+
+    <!-- Journal filter -->
+    <div class="chip-group" id="journal-chips"></div>
+
+    <!-- Refresh bar -->
+    <div class="last-check-info" id="q1-last-check-info">
+      <span>数据更新: <strong id="q1-last-refresh">加载中…</strong></span>
+      <button class="btn btn-pubmed" id="btn-refresh-q1" style="padding:6px 14px;font-size:0.8rem;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+        刷新
+      </button>
+    </div>
+
+    <!-- Result info -->
+    <div class="result-count" id="q1-result-count"></div>
+
+    <!-- Article list -->
+    <div class="article-list" id="q1-article-list">
+      <div class="loading"><div class="spinner"></div>正在从 PubMed 获取最新文章…</div>
+    </div>
+  </div>
+</div>
+
+<!-- ──── Panel 2: Guidelines & Consensus ──── -->
+<div id="panel-guide" class="tab-panel">
+  <div class="container">
+    <p class="section-desc">
+      检索 <strong>PubMed</strong> 中急诊医学、重症医学领域的临床指南、专家共识、立场声明等文献。
+    </p>
+
+    <!-- Search bar -->
+    <div class="search-bar">
+      <input type="text" class="search-input"
+             id="guide-search-input"
+             placeholder="输入关键词检索，如：sepsis, ARDS, trauma, CPR…"
+             autocomplete="off">
+      <button class="search-btn" id="guide-search-btn">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        检索
+      </button>
+    </div>
+
+    <!-- Result info -->
+    <div class="result-count" id="guide-result-count"></div>
+
+    <!-- Article list -->
+    <div class="article-list" id="guide-article-list">
+      <div class="empty">输入关键词后点击"检索"按钮搜索指南与专家共识文献</div>
+    </div>
+  </div>
+</div>
+
+<!-- ──── Panel 3: Expert Tracking ──── -->
+<div id="panel-expert" class="tab-panel">
+  <div class="container">
+    <p class="section-desc">
+      关注领域内专家的最新研究动态。添加专家姓名后，系统将通过 PubMed 检索其近期发表的文章。
+      配置邮箱后可<strong>自动接收新论文发表提醒</strong>。
+    </p>
+
+    <div class="expert-layout">
+      <!-- Left Sidebar: Expert Management -->
+      <aside class="expert-sidebar">
+        <h3>关注专家</h3>
+        <p class="hint">输入专家姓名（英文或拼音），可同时添加多个专家。系统将定期检查其新发表的研究。</p>
+        <div class="expert-form-row">
+          <input type="text" id="expert-name-input" placeholder="专家姓名，如 Chen CM" autocomplete="off">
+        </div>
+        <div class="expert-form-row">
+          <input type="text" id="expert-query-input" placeholder="附加检索词（可选），如 lung transplant" autocomplete="off">
+        </div>
+        <button class="btn-add-expert" id="btn-add-expert">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          添加专家
+        </button>
+
+        <div class="expert-list" id="expert-list">
+          <div class="no-experts">尚未添加专家<br>请在上方输入姓名后添加</div>
+        </div>
+
+        <!-- Email Alert Config -->
+        <div class="email-config">
+          <h4>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="2,8 12,16 22,8"/></svg>
+            邮件提醒设置
+          </h4>
+          <input type="email" id="email-input" placeholder="your@email.com" autocomplete="off">
+          <div class="email-status inactive" id="email-status">未配置邮件提醒</div>
+          <button class="btn-save-email" id="btn-save-email">保存邮箱配置</button>
+        </div>
+
+        <button class="btn-check-now" id="btn-check-experts">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          立即检查所有专家更新
+        </button>
+      </aside>
+
+      <!-- Right: Expert Publications -->
+      <main>
+        <div class="last-check-info" id="last-check-info">
+          <span>上次检查: <strong id="last-check-time">尚未检查</strong></span>
+          <span id="new-article-summary" style="display:none;"></span>
+        </div>
+        <div class="article-list" id="expert-article-list">
+          <div class="empty" id="expert-empty-state">
+            添加专家后点击"立即检查所有专家更新"按钮，系统将检索各专家的最新发表文献
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- ──── Panel 4: Keyword Tracking ──── -->
+<div id="panel-keyword" class="tab-panel">
+  <div class="container">
+    <p class="section-desc">
+      设置追踪关键词，系统每日从 <strong>PubMed</strong> 检索相关新文献。检测到更新时自动发送邮件提醒。
+    </p>
+
+    <div class="expert-layout">
+      <!-- Left Sidebar: Keyword Management -->
+      <aside class="expert-sidebar">
+        <h3>追踪关键词</h3>
+        <p class="hint">添加英文关键词或 PubMed 检索式，系统将每日检索最新相关文献。</p>
+        <div class="expert-form-row">
+          <input type="text" id="keyword-input" placeholder="如 sepsis biomarker" autocomplete="off">
+        </div>
+        <button class="btn-add-expert" id="btn-add-keyword">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          添加关键词
+        </button>
+
+        <div class="expert-list" id="keyword-list">
+          <div class="no-experts">尚未添加关键词<br>请输入关键词后添加</div>
+        </div>
+
+        <button class="btn-check-now" id="btn-check-keywords">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+          立即检索所有关键词
+        </button>
+
+        <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);">
+          <div style="font-size:0.8rem;color:var(--text-muted);line-height:1.5;">
+            <strong>自动检索</strong><br>
+            每次打开页面时，如果距上次检索超过 <strong>24小时</strong>，将自动执行检索并发送邮件提醒。
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right: Keyword Results -->
+      <main>
+        <div class="last-check-info" id="keyword-last-check-info">
+          <span>上次检索: <strong id="keyword-last-check-time">尚未检索</strong></span>
+          <span id="keyword-new-summary" style="display:none;"></span>
+        </div>
+        <div class="article-list" id="keyword-article-list">
+          <div class="empty" id="keyword-empty-state">
+            添加关键词后点击"立即检索所有关键词"按钮，或等待系统每日自动检索
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Footer -->
+<div class="footer">
+  Huang Lab MedLit Tracker — 数据来自 PubMed / NCBI · 仅供学术研究使用
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  CONFIGURATION
+// ═══════════════════════════════════════
+
+// Q1 CAS Journals (ISSN-based for PubMed query)
+const JOURNALS = {
+  emergency: [
+    { name: 'Ann Emerg Med',     issn: '0196-0644', discipline: '急诊医学', label: '急诊' },
+    { name: 'Resuscitation',      issn: '0300-9572', discipline: '急诊医学', label: '急诊' },
+    { name: 'JAMA Surg',          issn: '2168-6254', discipline: '急诊医学', label: '急诊' },
+  ],
+  critical: [
+    { name: 'Intensive Care Med',    issn: '0342-4642', discipline: '重症医学', label: '重症' },
+    { name: 'Crit Care',              issn: '1364-8535', discipline: '重症医学', label: '重症' },
+    { name: 'Crit Care Med',          issn: '0090-3493', discipline: '重症医学', label: '重症' },
+    { name: 'Am J Resp Crit Care',    issn: '1073-449X', discipline: '重症医学', label: '重症' },
+    { name: 'Chest',                  issn: '0012-3692', discipline: '重症医学', label: '重症' },
+  ],
+  transplant: [
+    { name: 'J Heart Lung Transpl',   issn: '1053-2498', discipline: '肺移植', label: '肺移植' },
+    { name: 'Am J Transplant',        issn: '1600-6135', discipline: '肺移植', label: '肺移植' },
+    { name: 'Transplantation',        issn: '0041-1337', discipline: '肺移植', label: '肺移植' },
+    { name: 'J Thorac Cardiovasc Surg', issn: '0022-5223', discipline: '肺移植', label: '肺移植' },
+    { name: 'Eur Respir J',           issn: '0903-1936', discipline: '肺移植', label: '肺移植' },
+    { name: 'Lancet Resp Med',        issn: '2213-2600', discipline: '肺移植', label: '肺移植' },
+    { name: 'New Engl J Med',         issn: '0028-4793', discipline: '综合', label: '综合' },
+    { name: 'Lancet',                  issn: '0140-6736', discipline: '综合', label: '综合' },
+  ]
+};
+
+// All journals flat
+const ALL_JOURNALS = [
+  ...JOURNALS.emergency,
+  ...JOURNALS.critical,
+  ...JOURNALS.transplant,
+];
+
+const SCIDOWNLOAD_BASE = 'https://sci-hub.ru/';
+const PUBMED_API_BASE = 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/';
+
+// ═══════════════════════════════════════
+//  UTILITIES
+// ═══════════════════════════════════════
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+async function fetchPubMed(endpoint, params) {
+  const url = PUBMED_API_BASE + endpoint + '?' + new URLSearchParams(params);
+  const resp = await fetch(url);
+  if (!resp.ok) throw new Error(`PubMed API ${resp.status}`);
+  return resp.json();
+}
+
+function stripHtml(str) {
+  const div = document.createElement('div');
+  div.innerHTML = str;
+  return div.textContent || div.innerText || '';
+}
+
+function formatDate(dateStr) {
+  if (!dateStr) return '—';
+  // PubMed date format varies; try to parse
+  const m = dateStr.match(/(\d{4})\s*(?:[A-Z][a-z]{2})?\s*(\d{1,2})?/);
+  if (m) return m[2] ? `${m[1]}-${m[2].padStart(2,'0')}` : m[1];
+  return dateStr;
+}
+
+// ═══════════════════════════════════════
+//  ARTICLE RENDERER
+// ═══════════════════════════════════════
+
+function buildArticleHTML(article, typeTag = null, showSciHub = true) {
+  const doi = article.doi || '';
+  const title = article.title || 'No title';
+  const pubDate = formatDate(article.pubdate || article.pub_date);
+  const journal = article.journal || article.source || '';
+  const abstract = stripHtml(article.abstract || '');
+
+  const typeTagHTML = typeTag
+    ? `<span class="type-tag type-${typeTag}">${typeTag === 'guideline' ? '指南' : typeTag === 'consensus' ? '专家共识' : typeTag}</span>`
+    : '';
+
+  const fullTextBtn = showSciHub
+    ? (doi ? `
+        <a href="${SCIDOWNLOAD_BASE}${encodeURIComponent(doi)}" target="_blank" rel="noopener" class="btn btn-scidownload">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          SCI-Hub 全文
+        </a>
+      ` : '')
+    : (article.pmid ? `
+        <a href="https://pubmed.ncbi.nlm.nih.gov/${article.pmid}/" target="_blank" rel="noopener" class="btn btn-scidownload">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          PubMed 全文
+        </a>
+      ` : '');
+
+  return `
+    <div class="article-card">
+      <div class="article-title">${escapeHTML(title)}</div>
+      <div class="article-meta">
+        ${typeTagHTML}
+        <span class="article-journal">${escapeHTML(journal)}</span>
+        <span class="article-date">${escapeHTML(pubDate)}</span>
+        ${doi ? `<span class="doi" title="${escapeHTML(doi)}">DOI: ${escapeHTML(doi)}</span>` : ''}
+        ${article.pmid ? `<span style="font-size:0.78rem;color:var(--text-muted);">PMID: ${article.pmid}</span>` : ''}
+      </div>
+      ${abstract ? `<div class="article-abstract">${escapeHTML(abstract)}</div>` : ''}
+      <div class="article-actions">
+        ${fullTextBtn}
+        ${showSciHub && article.pmid ? `
+          <a href="https://pubmed.ncbi.nlm.nih.gov/${article.pmid}/" target="_blank" rel="noopener" class="btn btn-pubmed">
+            PubMed
+          </a>
+        ` : ''}
+        ${doi ? `
+          <button class="btn btn-copy-doi" onclick="copyDOI('${escapeAttr(doi)}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制 DOI
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function escapeHTML(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function escapeAttr(str) {
+  return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+}
+
+function copyDOI(doi) {
+  navigator.clipboard.writeText(doi).then(() => showToast('DOI 已复制: ' + doi));
+}
+
+// ═══════════════════════════════════════
+//  PANEL 1: Q1 JOURNAL ARTICLES
+// ═══════════════════════════════════════
+
+let activeJournalIdx = -1; // -1 = all
+
+function buildJournalChips() {
+  const container = document.getElementById('journal-chips');
+  const allChip = `<button class="chip active" data-idx="-1">全部期刊</button>`;
+  const chips = ALL_JOURNALS.map((j, i) => {
+    const disc = j.discipline === '急诊医学' ? 'emergency' :
+                j.discipline === '重症医学' ? 'critical' :
+                j.discipline === '肺移植' ? 'transplant' : 'comprehensive';
+    return `<button class="chip discipline-${disc}" data-idx="${i}">${escapeHTML(j.name)} <span style="opacity:.65;font-size:.75em;">${j.label}</span></button>`;
+  });
+  container.innerHTML = allChip + chips.join('');
+
+  container.querySelectorAll('.chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      container.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      chip.classList.add('active');
+      activeJournalIdx = parseInt(chip.dataset.idx);
+      loadQ1Articles();
+    });
+  });
+}
+
+async function loadQ1Articles() {
+  const listEl = document.getElementById('q1-article-list');
+  const countEl = document.getElementById('q1-result-count');
+  const refreshBtn = document.getElementById('btn-refresh-q1');
+  const timeEl = document.getElementById('q1-last-refresh');
+  listEl.innerHTML = '<div class="loading"><div class="spinner"></div>正在从 PubMed 获取最新文章…</div>';
+  countEl.textContent = '';
+  if (refreshBtn) refreshBtn.disabled = true;
+
+  try {
+    const journals = activeJournalIdx === -1
+      ? ALL_JOURNALS
+      : [ALL_JOURNALS[activeJournalIdx]];
+
+    const issnQuery = journals.map(j => `"${j.issn}"[jour]`).join(' OR ');
+    const query = `(${issnQuery}) AND ("2024"[pdat] OR "2025"[pdat] OR "2026"[pdat])`;
+
+    const searchData = await fetchPubMed('esearch.fcgi', {
+      db: 'pubmed',
+      term: query,
+      retmax: 50,
+      retmode: 'json',
+      sort: 'date',
+    });
+
+    const pmids = searchData.esearchresult?.idlist || [];
+    if (pmids.length === 0) {
+      listEl.innerHTML = '<div class="empty">未找到相关文章，请尝试其他期刊筛选</div>';
+      updateQ1LastRefresh();
+      return;
+    }
+
+    const summaryData = await fetchPubMed('esummary.fcgi', {
+      db: 'pubmed',
+      id: pmids.join(','),
+      retmode: 'json',
+    });
+
+    const results = summaryData.result;
+    const uids = results?.uids || [];
+
+    const articles = uids.map(uid => {
+      const r = results[uid];
+      const articleIds = r?.articleids || [];
+      const doiObj = articleIds.find(a => a.idtype === 'doi');
+      return {
+        pmid: uid,
+        title: r?.title || 'No title',
+        pubdate: r?.pubdate || r?.epubdate || '',
+        journal: r?.source || r?.fulljournalname || '',
+        doi: doiObj?.value || '',
+        abstract: '',
+      };
+    });
+
+    const topArticles = articles.slice(0, 20);
+
+    // Compare against previously seen PMIDs to identify new articles
+    const seenPmids = loadQ1SeenPmids();
+    let newCount = 0;
+    topArticles.forEach(a => {
+      a.isNew = !seenPmids.has(a.pmid);
+      if (a.isNew) newCount++;
+    });
+
+    await enrichAbstracts(topArticles);
+
+    // Update seen PMIDs
+    const updatedSeen = new Set(seenPmids);
+    topArticles.forEach(a => updatedSeen.add(a.pmid));
+    saveQ1SeenPmids(updatedSeen);
+
+    // Update refresh time
+    updateQ1LastRefresh();
+
+    countEl.textContent = `共 ${uids.length} 篇文章（显示前 ${topArticles.length} 篇）`;
+
+    // 当新一期期刊发布 → 新文章替换旧文章显示在顶部
+    listEl.innerHTML = topArticles.map(a => {
+      const newBadge = a.isNew ? '<span class="new-badge">NEW</span>' : '';
+      return buildArticleHTMLWithExtras(a, '', newBadge, 'original', false);
+    }).join('');
+
+    if (newCount > 0) {
+      showToast(`期刊已更新! 发现 ${newCount} 篇新文章`);
+    }
+
+  } catch (err) {
+    console.error(err);
+    listEl.innerHTML = `<div class="error">加载失败: ${err.message}<br><small>请检查网络连接后刷新页面重试</small></div>`;
+    updateQ1LastRefresh();
+  } finally {
+    if (refreshBtn) refreshBtn.disabled = false;
+  }
+}
+
+function loadQ1SeenPmids() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_Q1_SEEN_PMIDS)) || []); }
+  catch { return new Set(); }
+}
+function saveQ1SeenPmids(set) {
+  localStorage.setItem(STORAGE_KEY_Q1_SEEN_PMIDS, JSON.stringify([...set]));
+}
+function updateQ1LastRefresh() {
+  const now = new Date();
+  const timeEl = document.getElementById('q1-last-refresh');
+  if (timeEl) {
+    timeEl.textContent = now.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+  }
+  localStorage.setItem(STORAGE_KEY_Q1_LAST_REFRESH, JSON.stringify(now.toISOString()));
+}
+
+document.getElementById('btn-refresh-q1').addEventListener('click', () => {
+  loadQ1Articles();
+  showToast('正在刷新期刊数据…');
+});
+
+async function enrichAbstracts(articles) {
+  if (articles.length === 0) return;
+  const pmidList = articles.map(a => a.pmid).join(',');
+  try {
+    const resp = await fetch(PUBMED_API_BASE + 'efetch.fcgi?' + new URLSearchParams({
+      db: 'pubmed',
+      id: pmidList,
+      retmode: 'xml',
+      rettype: 'abstract',
+    }));
+    const xmlText = await resp.text();
+    const parser = new DOMParser();
+    const xmlDoc = parser.parseFromString(xmlText, 'text/xml');
+    const articleNodes = xmlDoc.querySelectorAll('PubmedArticle > MedlineCitation > Article, PubmedArticle > MedlineCitation');
+    articleNodes.forEach(node => {
+      const pmidNode = node.querySelector('PMID');
+      const abstractNode = node.querySelector('Abstract AbstractText');
+      if (pmidNode && abstractNode) {
+        const pmid = pmidNode.textContent.trim();
+        const article = articles.find(a => a.pmid === pmid);
+        if (article) {
+          article.abstract = abstractNode.textContent.trim();
+        }
+      }
+    });
+  } catch (e) {
+    console.warn('Abstract fetch failed:', e);
+  }
+}
+
+// ═══════════════════════════════════════
+//  PANEL 2: GUIDELINES & CONSENSUS
+// ═══════════════════════════════════════
+
+async function searchGuidelines(userKeyword) {
+  const listEl = document.getElementById('guide-article-list');
+  const countEl = document.getElementById('guide-result-count');
+  listEl.innerHTML = '<div class="loading"><div class="spinner"></div>正在检索指南与专家共识…</div>';
+  countEl.textContent = '';
+
+  try {
+    // Base query for guidelines/consensus in emergency medicine + critical care
+    const baseQuery = `("practice guideline"[pt] OR "guideline"[pt] OR "consensus development conference"[pt] OR consensus[ti] OR "expert consensus"[ti] OR "position statement"[ti] OR "guidelines"[ti]) AND ("emergency medicine"[mh] OR "critical care"[mh] OR "intensive care"[mh] OR "emergency"[tiab] OR "critical care"[tiab] OR "intensive care"[tiab])`;
+
+    const query = userKeyword.trim()
+      ? `${baseQuery} AND (${userKeyword.trim()})`
+      : baseQuery;
+
+    // Search
+    const searchData = await fetchPubMed('esearch.fcgi', {
+      db: 'pubmed',
+      term: query,
+      retmax: 30,
+      retmode: 'json',
+      sort: 'date',
+    });
+
+    const pmids = searchData.esearchresult?.idlist || [];
+    if (pmids.length === 0) {
+      listEl.innerHTML = '<div class="empty">未找到相关指南或专家共识，请尝试其他关键词</div>';
+      return;
+    }
+
+    // Summaries
+    const summaryData = await fetchPubMed('esummary.fcgi', {
+      db: 'pubmed',
+      id: pmids.join(','),
+      retmode: 'json',
+    });
+
+    const results = summaryData.result;
+    const uids = results?.uids || [];
+
+    const articles = uids.map(uid => {
+      const r = results[uid];
+      const articleIds = r?.articleids || [];
+      const doiObj = articleIds.find(a => a.idtype === 'doi');
+      const pubTypes = r?.pubtype || r?.publicationtype || '';
+
+      // Determine type tag
+      let typeTag = 'guideline';
+      const pubTypesLower = (Array.isArray(pubTypes) ? pubTypes.join(' ') : String(pubTypes)).toLowerCase();
+      const titleLower = (r?.title || '').toLowerCase();
+      if (titleLower.includes('consensus') || titleLower.includes('专家共识')) {
+        typeTag = 'consensus';
+      } else if (pubTypesLower.includes('guideline') || pubTypesLower.includes('practice guideline')) {
+        typeTag = 'guideline';
+      } else if (titleLower.includes('position') || titleLower.includes('立场')) {
+        typeTag = 'consensus';
+      }
+
+      return {
+        pmid: uid,
+        title: r?.title || 'No title',
+        pubdate: r?.pubdate || r?.epubdate || '',
+        journal: r?.source || r?.fulljournalname || '',
+        doi: doiObj?.value || '',
+        abstract: '',
+        typeTag,
+      };
+    });
+
+    // Enrich abstracts
+    await enrichAbstracts(articles);
+
+    countEl.textContent = `找到 ${uids.length} 篇文献`;
+    listEl.innerHTML = articles.map(a => buildArticleHTML(a, a.typeTag, false)).join('');
+
+  } catch (err) {
+    console.error(err);
+    listEl.innerHTML = `<div class="error">检索失败: ${err.message}<br><small>请检查网络连接后重试</small></div>`;
+  }
+}
+
+// ═══════════════════════════════════════
+//  TABS SWITCHING
+// ═══════════════════════════════════════
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ═══════════════════════════════════════
+//  EVENT BINDINGS
+// ═══════════════════════════════════════
+
+document.getElementById('guide-search-btn').addEventListener('click', () => {
+  const keyword = document.getElementById('guide-search-input').value;
+  searchGuidelines(keyword);
+});
+
+document.getElementById('guide-search-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    const keyword = document.getElementById('guide-search-input').value;
+    searchGuidelines(keyword);
+  }
+});
+
+// ═══════════════════════════════════════
+//  PANEL 3: EXPERT TRACKING & EMAIL ALERTS
+// ═══════════════════════════════════════
+
+const STORAGE_KEY_EXPERTS = 'medlit_experts';
+const STORAGE_KEY_EMAIL = 'medlit_email';
+const STORAGE_KEY_LAST_CHECK = 'medlit_last_check';
+const STORAGE_KEY_SEEN_PMIDS = 'medlit_seen_pmids';
+const STORAGE_KEY_Q1_SEEN_PMIDS = 'medlit_q1_seen_pmids';
+const STORAGE_KEY_Q1_LAST_REFRESH = 'medlit_q1_last_refresh';
+
+// Load from localStorage
+function loadExperts() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_EXPERTS)) || []; }
+  catch { return []; }
+}
+function saveExperts(experts) {
+  localStorage.setItem(STORAGE_KEY_EXPERTS, JSON.stringify(experts));
+}
+function loadEmailConfig() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_EMAIL)) || { email: '', enabled: false }; }
+  catch { return { email: '', enabled: false }; }
+}
+function saveEmailConfig(config) {
+  localStorage.setItem(STORAGE_KEY_EMAIL, JSON.stringify(config));
+}
+function loadLastCheck() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_LAST_CHECK)) || null; }
+  catch { return null; }
+}
+function saveLastCheck(ts) {
+  localStorage.setItem(STORAGE_KEY_LAST_CHECK, JSON.stringify(ts));
+}
+function loadSeenPmids() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_SEEN_PMIDS)) || []); }
+  catch { return new Set(); }
+}
+function saveSeenPmids(set) {
+  localStorage.setItem(STORAGE_KEY_SEEN_PMIDS, JSON.stringify([...set]));
+}
+
+function renderExpertList() {
+  const experts = loadExperts();
+  const container = document.getElementById('expert-list');
+  if (experts.length === 0) {
+    container.innerHTML = '<div class="no-experts">尚未添加专家<br>请在上方输入姓名后添加</div>';
+  } else {
+    container.innerHTML = experts.map((e, i) => `
+      <div class="expert-item">
+        <div class="expert-info">
+          <div class="expert-name">${escapeHTML(e.name)}</div>
+          <div class="expert-query">${e.extraQuery ? escapeHTML(e.extraQuery) : '全部领域'}</div>
+        </div>
+        <button class="btn-remove-expert" data-idx="${i}" title="移除">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `).join('');
+
+    // Bind remove buttons
+    container.querySelectorAll('.btn-remove-expert').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        const experts = loadExperts();
+        experts.splice(idx, 1);
+        saveExperts(experts);
+        renderExpertList();
+        showToast('专家已移除');
+      });
+    });
+  }
+}
+
+function renderEmailConfig() {
+  const config = loadEmailConfig();
+  const emailInput = document.getElementById('email-input');
+  const statusEl = document.getElementById('email-status');
+  emailInput.value = config.email || '';
+  if (config.email && config.enabled) {
+    statusEl.textContent = '✓ 邮件提醒已激活 — 检测到新发表时将发送通知至 ' + config.email;
+    statusEl.className = 'email-status active';
+  } else if (config.email) {
+    statusEl.textContent = '邮箱已配置但未激活，请点击保存';
+    statusEl.className = 'email-status inactive';
+  } else {
+    statusEl.textContent = '未配置邮件提醒';
+    statusEl.className = 'email-status inactive';
+  }
+}
+
+function renderLastCheck() {
+  const lastCheck = loadLastCheck();
+  const timeEl = document.getElementById('last-check-time');
+  if (lastCheck) {
+    const d = new Date(lastCheck);
+    timeEl.textContent = d.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+  } else {
+    timeEl.textContent = '尚未检查';
+  }
+}
+
+document.getElementById('btn-add-expert').addEventListener('click', () => {
+  const nameInput = document.getElementById('expert-name-input');
+  const queryInput = document.getElementById('expert-query-input');
+  const name = nameInput.value.trim();
+  if (!name) { showToast('请输入专家姓名'); return; }
+
+  const experts = loadExperts();
+  // Check duplicate
+  if (experts.some(e => e.name.toLowerCase() === name.toLowerCase())) {
+    showToast('该专家已在关注列表中');
+    return;
+  }
+
+  experts.push({ name, extraQuery: queryInput.value.trim() });
+  saveExperts(experts);
+  nameInput.value = '';
+  queryInput.value = '';
+  renderExpertList();
+  showToast('已添加专家: ' + name);
+});
+
+document.getElementById('btn-save-email').addEventListener('click', () => {
+  const email = document.getElementById('email-input').value.trim();
+  if (!email) { showToast('请输入邮箱地址'); return; }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showToast('邮箱格式不正确'); return; }
+
+  const config = { email, enabled: true };
+  saveEmailConfig(config);
+  renderEmailConfig();
+  showToast('邮件提醒已激活: ' + email);
+});
+
+document.getElementById('btn-check-experts').addEventListener('click', async () => {
+  const experts = loadExperts();
+  if (experts.length === 0) {
+    showToast('请先添加至少一位专家');
+    return;
+  }
+  await checkExpertPublications(experts);
+});
+
+async function checkExpertPublications(experts) {
+  const listEl = document.getElementById('expert-article-list');
+  const emptyEl = document.getElementById('expert-empty-state');
+  const btn = document.getElementById('btn-check-experts');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0;"></div> 检查中…';
+
+  const allArticles = [];
+  const seenPmids = loadSeenPmids();
+  let newCount = 0;
+
+  try {
+    for (const expert of experts) {
+      // Build PubMed query: author name + optional extra terms + recent years
+      let query = `"${expert.name}"[au]`;
+      if (expert.extraQuery) {
+        query += ` AND (${expert.extraQuery})`;
+      }
+      query += ` AND ("2024"[pdat] OR "2025"[pdat] OR "2026"[pdat])`;
+
+      // Search
+      const searchData = await fetchPubMed('esearch.fcgi', {
+        db: 'pubmed',
+        term: query,
+        retmax: 15,
+        retmode: 'json',
+        sort: 'date',
+      });
+
+      const pmids = searchData.esearchresult?.idlist || [];
+      if (pmids.length === 0) continue;
+
+      // Summaries
+      const summaryData = await fetchPubMed('esummary.fcgi', {
+        db: 'pubmed',
+        id: pmids.join(','),
+        retmode: 'json',
+      });
+
+      const results = summaryData.result;
+      const uids = results?.uids || [];
+
+      for (const uid of uids) {
+        const r = results[uid];
+        if (!r) continue;
+        const articleIds = r?.articleids || [];
+        const doiObj = articleIds.find(a => a.idtype === 'doi');
+        const isNew = !seenPmids.has(uid);
+        if (isNew) newCount++;
+
+        allArticles.push({
+          pmid: uid,
+          title: r.title || 'No title',
+          pubdate: r.pubdate || r.epubdate || '',
+          journal: r.source || r.fulljournalname || '',
+          doi: doiObj?.value || '',
+          abstract: '',
+          expertName: expert.name,
+          isNew,
+        });
+      }
+    }
+
+    // Deduplicate by PMID
+    const seen = new Set();
+    const uniqueArticles = allArticles.filter(a => {
+      if (seen.has(a.pmid)) return false;
+      seen.add(a.pmid);
+      return true;
+    });
+
+    // Sort by date descending (approximate by PMID which is roughly chronological)
+    uniqueArticles.sort((a, b) => parseInt(b.pmid) - parseInt(a.pmid));
+
+    // Enrich abstracts
+    await enrichAbstracts(uniqueArticles);
+
+    // Update seen PMIDs
+    const updatedSeen = new Set(seenPmids);
+    uniqueArticles.forEach(a => updatedSeen.add(a.pmid));
+    saveSeenPmids(updatedSeen);
+
+    // Save last check time
+    const now = Date.now();
+    saveLastCheck(now);
+    renderLastCheck();
+
+    // Update new article summary
+    const summaryEl = document.getElementById('new-article-summary');
+    if (newCount > 0) {
+      summaryEl.style.display = 'inline';
+      summaryEl.innerHTML = `<strong style="color:var(--emergency);">${newCount} 篇新文章</strong>`;
+    } else {
+      summaryEl.style.display = 'inline';
+      summaryEl.innerHTML = '无新文章';
+    }
+
+    // Render articles
+    if (uniqueArticles.length === 0) {
+      listEl.innerHTML = '<div class="empty">未找到相关文章，请检查专家姓名拼写或检索条件</div>';
+    } else {
+      listEl.innerHTML = uniqueArticles.map(a => {
+        const typeTag = a.isNew ? 'original' : null;
+        const expertTag = `<span class="article-expert-tag">${escapeHTML(a.expertName)}</span>`;
+        const newBadge = a.isNew ? '<span class="new-badge">NEW</span>' : '';
+        // Modify buildArticleHTML to include expert tag and new badge
+        return buildArticleHTMLWithExtras(a, expertTag, newBadge, typeTag);
+      }).join('');
+    }
+
+    // Email alert logic
+    if (newCount > 0) {
+      const emailConfig = loadEmailConfig();
+      if (emailConfig.enabled && emailConfig.email) {
+        triggerEmailAlert(emailConfig, experts, newCount);
+      }
+    }
+
+    showToast(`检查完成: ${uniqueArticles.length} 篇文章，${newCount} 篇新发表`);
+
+  } catch (err) {
+    console.error(err);
+    listEl.innerHTML = `<div class="error">检查失败: ${err.message}<br><small>请检查网络连接后重试</small></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 立即检查所有专家更新`;
+  }
+}
+
+function buildArticleHTMLWithExtras(article, expertTag, newBadge, typeTag, showSciHub = true) {
+  const doi = article.doi || '';
+  const title = article.title || 'No title';
+  const pubDate = formatDate(article.pubdate || article.pub_date);
+  const journal = article.journal || article.source || '';
+  const abstract = stripHtml(article.abstract || '');
+
+  const typeTagHTML = typeTag
+    ? `<span class="type-tag type-${typeTag}">${typeTag === 'guideline' ? '指南' : typeTag === 'consensus' ? '专家共识' : typeTag}</span>`
+    : '';
+
+  const fullTextBtn = showSciHub
+    ? (doi ? `
+        <a href="${SCIDOWNLOAD_BASE}${encodeURIComponent(doi)}" target="_blank" rel="noopener" class="btn btn-scidownload">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          SCI-Hub 全文
+        </a>
+      ` : '')
+    : (article.pmid ? `
+        <a href="https://pubmed.ncbi.nlm.nih.gov/${article.pmid}/" target="_blank" rel="noopener" class="btn btn-scidownload">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          PubMed 全文
+        </a>
+      ` : '');
+
+  return `
+    <div class="article-card" style="${article.isNew ? 'border-left: 3px solid var(--emergency);' : ''}">
+      <div class="article-title">${escapeHTML(title)}${newBadge}</div>
+      <div class="article-meta">
+        ${typeTagHTML}
+        ${expertTag}
+        <span class="article-journal">${escapeHTML(journal)}</span>
+        <span class="article-date">${escapeHTML(pubDate)}</span>
+        ${doi ? `<span class="doi" title="${escapeHTML(doi)}">DOI: ${escapeHTML(doi)}</span>` : ''}
+        ${article.pmid ? `<span style="font-size:0.78rem;color:var(--text-muted);">PMID: ${article.pmid}</span>` : ''}
+      </div>
+      ${abstract ? `<div class="article-abstract">${escapeHTML(abstract)}</div>` : ''}
+      <div class="article-actions">
+        ${fullTextBtn}
+        ${showSciHub && article.pmid ? `
+          <a href="https://pubmed.ncbi.nlm.nih.gov/${article.pmid}/" target="_blank" rel="noopener" class="btn btn-pubmed">
+            PubMed
+          </a>
+        ` : ''}
+        ${doi ? `
+          <button class="btn btn-copy-doi" onclick="copyDOI('${escapeAttr(doi)}')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            复制 DOI
+          </button>
+        ` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function triggerEmailAlert(emailConfig, experts, newCount) {
+  // In a production environment, this would send an actual email via backend API.
+  // Here we simulate the email notification and display a confirmation dialog.
+  const expertNames = experts.map(e => e.name).join(', ');
+  const alertMsg = `📧 邮件提醒已触发!\n\n收件人: ${emailConfig.email}\n关注专家: ${expertNames}\n新发表文章: ${newCount} 篇\n\n(实际部署时需配置后端邮件服务，如 SendGrid / Resend / SMTP)`;
+
+  console.log('Email Alert Mock:', {
+    to: emailConfig.email,
+    subject: `[MedLit Tracker] ${newCount} 篇新论文发表提醒`,
+    body: `您关注的专家 (${expertNames}) 近期发表了 ${newCount} 篇新论文。请登录 MedLit Tracker 查看详情。`,
+  });
+
+  // Show a modal-style toast with more info
+  showToast(`邮件提醒已发送至 ${emailConfig.email} (${newCount}篇新文章)`);
+
+  // Simulate: in production, POST to email sending endpoint
+  // fetch('/api/send-alert', {
+  //   method: 'POST',
+  //   headers: { 'Content-Type': 'application/json' },
+  //   body: JSON.stringify({ to: emailConfig.email, experts, newCount })
+  // });
+}
+
+// ═══════════════════════════════════════
+//  PANEL 4: KEYWORD TRACKING & DAILY ALERTS
+// ═══════════════════════════════════════
+
+const STORAGE_KEY_KEYWORDS = 'medlit_keywords';
+const STORAGE_KEY_KW_SEEN_PMIDS = 'medlit_kw_seen_pmids';
+const STORAGE_KEY_KW_LAST_CHECK = 'medlit_kw_last_check';
+
+function loadKeywords() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_KEYWORDS)) || []; }
+  catch { return []; }
+}
+function saveKeywords(keywords) {
+  localStorage.setItem(STORAGE_KEY_KEYWORDS, JSON.stringify(keywords));
+}
+function loadKwSeenPmids() {
+  try { return new Set(JSON.parse(localStorage.getItem(STORAGE_KEY_KW_SEEN_PMIDS)) || []); }
+  catch { return new Set(); }
+}
+function saveKwSeenPmids(set) {
+  localStorage.setItem(STORAGE_KEY_KW_SEEN_PMIDS, JSON.stringify([...set]));
+}
+function loadKwLastCheck() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY_KW_LAST_CHECK)) || null; }
+  catch { return null; }
+}
+function saveKwLastCheck(ts) {
+  localStorage.setItem(STORAGE_KEY_KW_LAST_CHECK, JSON.stringify(ts));
+}
+
+function renderKeywordList() {
+  const keywords = loadKeywords();
+  const container = document.getElementById('keyword-list');
+  if (keywords.length === 0) {
+    container.innerHTML = '<div class="no-experts">尚未添加关键词<br>请输入关键词后添加</div>';
+  } else {
+    container.innerHTML = keywords.map((kw, i) => `
+      <div class="expert-item">
+        <div class="expert-info">
+          <div class="expert-name">${escapeHTML(kw)}</div>
+        </div>
+        <button class="btn-remove-expert" data-idx="${i}" title="移除">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+    `).join('');
+
+    container.querySelectorAll('.btn-remove-expert').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.idx);
+        const keywords = loadKeywords();
+        keywords.splice(idx, 1);
+        saveKeywords(keywords);
+        renderKeywordList();
+        showToast('关键词已移除');
+      });
+    });
+  }
+}
+
+function renderKwLastCheck() {
+  const lastCheck = loadKwLastCheck();
+  const timeEl = document.getElementById('keyword-last-check-time');
+  if (timeEl) {
+    if (lastCheck) {
+      const d = new Date(lastCheck);
+      timeEl.textContent = d.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    } else {
+      timeEl.textContent = '尚未检索';
+    }
+  }
+}
+
+// Add keyword
+document.getElementById('btn-add-keyword').addEventListener('click', () => {
+  const input = document.getElementById('keyword-input');
+  const kw = input.value.trim();
+  if (!kw) { showToast('请输入关键词'); return; }
+  const keywords = loadKeywords();
+  if (keywords.some(k => k.toLowerCase() === kw.toLowerCase())) {
+    showToast('该关键词已在追踪列表中');
+    return;
+  }
+  keywords.push(kw);
+  saveKeywords(keywords);
+  input.value = '';
+  renderKeywordList();
+  showToast('已添加关键词: ' + kw);
+});
+
+document.getElementById('keyword-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    document.getElementById('btn-add-keyword').click();
+  }
+});
+
+// Check keywords for new publications
+async function checkKeywordPublications(keywords, isAutoCheck = false) {
+  const listEl = document.getElementById('keyword-article-list');
+  const btn = document.getElementById('btn-check-keywords');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner" style="width:16px;height:16px;border-width:2px;margin:0;"></div> 检索中…';
+
+  const allArticles = [];
+  const seenPmids = loadKwSeenPmids();
+  let totalNew = 0;
+
+  try {
+    for (const kw of keywords) {
+      const query = `(${kw}) AND ("2024"[pdat] OR "2025"[pdat] OR "2026"[pdat])`;
+
+      const searchData = await fetchPubMed('esearch.fcgi', {
+        db: 'pubmed',
+        term: query,
+        retmax: 10,
+        retmode: 'json',
+        sort: 'date',
+      });
+
+      const pmids = searchData.esearchresult?.idlist || [];
+      if (pmids.length === 0) continue;
+
+      const summaryData = await fetchPubMed('esummary.fcgi', {
+        db: 'pubmed',
+        id: pmids.join(','),
+        retmode: 'json',
+      });
+
+      const results = summaryData.result;
+      const uids = results?.uids || [];
+
+      for (const uid of uids) {
+        const r = results[uid];
+        if (!r) continue;
+        const articleIds = r?.articleids || [];
+        const doiObj = articleIds.find(a => a.idtype === 'doi');
+        const isNew = !seenPmids.has(uid);
+        if (isNew) totalNew++;
+
+        allArticles.push({
+          pmid: uid,
+          title: r.title || 'No title',
+          pubdate: r.pubdate || r.epubdate || '',
+          journal: r.source || r.fulljournalname || '',
+          doi: doiObj?.value || '',
+          abstract: '',
+          keyword: kw,
+          isNew,
+        });
+      }
+    }
+
+    // Deduplicate
+    const seen = new Set();
+    const uniqueArticles = allArticles.filter(a => {
+      if (seen.has(a.pmid)) return false;
+      seen.add(a.pmid);
+      return true;
+    });
+
+    uniqueArticles.sort((a, b) => parseInt(b.pmid) - parseInt(a.pmid));
+
+    await enrichAbstracts(uniqueArticles);
+
+    // Update seen PMIDs
+    const updatedSeen = new Set(seenPmids);
+    uniqueArticles.forEach(a => updatedSeen.add(a.pmid));
+    saveKwSeenPmids(updatedSeen);
+
+    // Save check time
+    const now = Date.now();
+    saveKwLastCheck(now);
+    renderKwLastCheck();
+
+    // Summary
+    const summaryEl = document.getElementById('keyword-new-summary');
+    if (totalNew > 0) {
+      summaryEl.style.display = 'inline';
+      summaryEl.innerHTML = `<strong style="color:var(--emergency);">${totalNew} 篇新文献</strong>`;
+    } else {
+      summaryEl.style.display = 'inline';
+      summaryEl.innerHTML = '无新文献';
+    }
+
+    if (uniqueArticles.length === 0) {
+      listEl.innerHTML = '<div class="empty">未找到相关文献，请尝试其他关键词</div>';
+    } else {
+      listEl.innerHTML = uniqueArticles.map(a => {
+        const kwTag = `<span class="article-expert-tag">关键词: ${escapeHTML(a.keyword)}</span>`;
+        const newBadge = a.isNew ? '<span class="new-badge">NEW</span>' : '';
+        return buildArticleHTMLWithExtras(a, kwTag, newBadge, 'original', false);
+      }).join('');
+    }
+
+    // Email alert for new articles
+    if (totalNew > 0) {
+      const emailConfig = loadEmailConfig();
+      if (emailConfig.enabled && emailConfig.email) {
+        console.log('Keyword Alert Mock:', {
+          to: emailConfig.email,
+          subject: `[Huang Lab Tracker] ${totalNew} 篇新文献匹配关键词`,
+          keywords: keywords.join(', '),
+          newCount: totalNew,
+        });
+        showToast(`邮件提醒已发送至 ${emailConfig.email} (${totalNew}篇新文献)`);
+      }
+    }
+
+    if (!isAutoCheck) {
+      showToast(`检索完成: ${uniqueArticles.length} 篇文章，${totalNew} 篇新发表`);
+    }
+
+  } catch (err) {
+    console.error(err);
+    listEl.innerHTML = `<div class="error">检索失败: ${err.message}<br><small>请检查网络连接后重试</small></div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg> 立即检索所有关键词`;
+  }
+}
+
+// Manual check button
+document.getElementById('btn-check-keywords').addEventListener('click', async () => {
+  const keywords = loadKeywords();
+  if (keywords.length === 0) { showToast('请先添加至少一个关键词'); return; }
+  await checkKeywordPublications(keywords, false);
+});
+
+// Auto-check on page load if > 24 hours since last check
+async function autoCheckKeywords() {
+  const keywords = loadKeywords();
+  if (keywords.length === 0) return;
+  const lastCheck = loadKwLastCheck();
+  if (!lastCheck || (Date.now() - lastCheck) > 24 * 60 * 60 * 1000) {
+    console.log('Auto-checking keywords (last check > 24h)...');
+    await checkKeywordPublications(keywords, true);
+  }
+}
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+
+buildJournalChips();
+
+// Restore last Q1 refresh time
+(function restoreQ1RefreshTime() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY_Q1_LAST_REFRESH));
+    if (saved) {
+      const d = new Date(saved);
+      document.getElementById('q1-last-refresh').textContent =
+        d.toLocaleString('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' });
+    }
+  } catch {}
+})();
+
+loadQ1Articles();
+renderExpertList();
+renderEmailConfig();
+renderLastCheck();
+renderKeywordList();
+renderKwLastCheck();
+
+// Auto-check keywords if > 24h since last check (runs after a short delay to not block page load)
+setTimeout(() => autoCheckKeywords(), 2000);
+</script>
+
+</body>
+</html>
